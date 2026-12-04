@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (0.2.0)
+## 0.2.0
 
 Compare matched labeled predictions by ID, with separate reliability reports, exact-byte hashes and candidate-minus-reference Brier/ECE differences. Reject mismatched IDs or labels before output. Point estimates do not establish significance or dataset independence.
 
