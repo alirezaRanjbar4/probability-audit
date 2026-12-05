@@ -10,7 +10,7 @@ dotnet run --project src/Cli -- examples/predictions.jsonl --bins 2
 
 The four synthetic rows give Brier `0.125` and ECE `0` for two bins. The zero ECE is a useful warning: predictions of 0.5 and 1 land together in the second bin and their errors cancel in the bin average. Different bins can produce different ECE; low ECE is not a guarantee that individual predictions are reliable. See [examples](examples/README.md) and [design](docs/DESIGN.md).
 
-The current source also compares two matched files (this command is not in the published v0.1.0 package):
+Version 0.2.0 adds comparison of two matched files (the v0.1.0 package does not include this command):
 
 ```sh
 dotnet run --project src/Cli -- compare examples/predictions.jsonl examples/candidate.jsonl --bins 2
@@ -32,14 +32,15 @@ Exit `0` emits one JSON report; exit `2` signals invalid arguments, malformed da
 
 ## Install
 
-Download `ProbabilityAudit.Tool.0.1.0.nupkg` and `SHA256SUMS.txt` from [v0.1.0](https://github.com/alirezaRanjbar4/probability-audit/releases/tag/v0.1.0). Check the downloaded SHA-256, then install with the .NET 10 SDK:
+For version 0.2.0, download `ProbabilityAudit.Tool.0.2.0.nupkg` and `SHA256SUMS.txt` from [v0.2.0](https://github.com/alirezaRanjbar4/probability-audit/releases/tag/v0.2.0). Check the downloaded SHA-256, then install with the .NET 10 SDK:
 
 ```sh
-dotnet tool install ProbabilityAudit.Tool --version 0.1.0 --tool-path ./tool --add-source ./downloaded-package
+dotnet tool install ProbabilityAudit.Tool --version 0.2.0 --tool-path ./tool --add-source ./downloaded-package
 ./tool/probability-audit examples/predictions.jsonl --bins 2
+./tool/probability-audit compare examples/predictions.jsonl examples/candidate.jsonl --bins 2
 ```
 
-The installed executable needs the .NET 10 runtime; the package is distributed as a GitHub Release asset, not NuGet.org. A checksum alongside an asset detects corruption, not authorship or provenance. Windows uses `tool\probability-audit.exe`.
+The [v0.1.0 release](https://github.com/alirezaRanjbar4/probability-audit/releases/tag/v0.1.0) supports single-file audits. The installed executable needs the .NET 10 runtime; the package is distributed as a GitHub Release asset, not NuGet.org. A checksum alongside an asset detects corruption, not authorship or provenance. Windows uses `tool\probability-audit.exe`.
 
 ## Interpretation
 
