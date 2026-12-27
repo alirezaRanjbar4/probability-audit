@@ -86,10 +86,14 @@ public static class App
     {
         var counts = new int[binCount]; var positives = new int[binCount]; var sums = new double[binCount];
         var rows = input.Rows.Count; var totalPositive = 0; double brier = 0;
-        foreach (var (_, (p, label)) in input.Rows)
+        var lowerBounds = Enumerable.Range(0, binCount).Select(i => (double)i / binCount).ToArray();
+        // Sum in the same order for identical predictions exported in different row orders.
+        foreach (var (_, (p, label)) in input.Rows.OrderBy(row => row.Key, StringComparer.Ordinal))
         {
             var y = label ? 1 : 0;
-            var index = Math.Min((int)(p * binCount), binCount - 1);
+            // Compare against the actual reported bounds. For example, 0.29 * 100 rounds below 29.
+            var index = Array.BinarySearch(lowerBounds, p);
+            if (index < 0) index = ~index - 1;
             counts[index]++; positives[index] += y; sums[index] += p; totalPositive += y; brier += (p - y) * (p - y);
         }
         var results = new List<Bin>(); double ece = 0;
@@ -98,7 +102,7 @@ public static class App
             double? mean = counts[i] == 0 ? null : sums[i] / counts[i];
             double? rate = counts[i] == 0 ? null : (double)positives[i] / counts[i];
             if (mean.HasValue) ece += (double)counts[i] / rows * Math.Abs(mean.Value - rate!.Value);
-            results.Add(new(i, (double)i / binCount, (double)(i + 1) / binCount, i == binCount - 1, counts[i], positives[i], mean, rate));
+            results.Add(new(i, lowerBounds[i], (double)(i + 1) / binCount, i == binCount - 1, counts[i], positives[i], mean, rate));
         }
         return new(1, input.Hash, rows, totalPositive, binCount, brier / rows, ece, results);
     }

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+Assign probabilities using the reported lower bounds. Accumulate in ordinal ID order so reordering the same predictions cannot create metric differences.
+
 ## 0.2.0
 
 Compare matched labeled predictions by ID, with separate reliability reports, exact-byte hashes and candidate-minus-reference Brier/ECE differences. Reject mismatched IDs or labels before output. Point estimates do not establish significance or dataset independence.

@@ -12,6 +12,51 @@ public sealed class AuditTests : IDisposable
     private static (int Code, string Output, string Error) Run(params string[] args) { using var output = new StringWriter(); using var error = new StringWriter(); var code = App.Run(args, output, error); return (code, output.ToString(), error.ToString()); }
 
     [Fact]
+    public void ReorderingRowsCannotCreateAComparisonDelta()
+    {
+        var lines = Enumerable.Range(0, 100).Select(i => JsonSerializer.Serialize(
+            new { id = $"case-{i}", probability = i == 0 ? 1 : 1e-9, label = false })).ToArray();
+        var report = App.Compare(Input(string.Join('\n', lines)), Input(string.Join('\n', lines.Reverse())), 1);
+
+        Assert.Equal(0, report.BrierScoreDifference);
+        Assert.Equal(0, report.ExpectedCalibrationErrorDifference);
+        Assert.NotEqual(report.Reference.InputSha256, report.Candidate.InputSha256);
+    }
+
+    [Fact]
+    public void ProbabilitiesAtAndAroundRoundedBinEdgesRespectReportedBounds()
+    {
+        foreach (var count in new[] { 10, 25, 50, 100 })
+        {
+            var values = Enumerable.Range(1, count - 1).SelectMany(i =>
+            {
+                var boundary = (double)i / count;
+                return new[] { Math.BitDecrement(boundary), boundary, Math.BitIncrement(boundary) };
+            }).Append(0).Append(1).ToArray();
+            var path = Input(string.Join('\n', values.Select((p, i) =>
+                JsonSerializer.Serialize(new { id = i.ToString(), probability = p, label = false }))));
+            var report = App.Inspect(path, count);
+            foreach (var bin in report.Bins)
+            {
+                var expected = values.Count(p => p >= bin.LowerInclusive && (p < bin.Upper || (bin.UpperInclusive && p == bin.Upper)));
+                Assert.Equal(expected, bin.Count);
+            }
+        }
+    }
+
+    [Fact]
+    public void DecimalBoundaryContributesToTheCorrectCalibrationBin()
+    {
+        var path = Input("""
+            {"id":"a","probability":0.29,"label":true}
+            {"id":"b","probability":0.285,"label":false}
+            """);
+        var result = App.Inspect(path, 100);
+        Assert.Equal(1, result.Bins[29].Positives);
+        Assert.Equal((0.71 + 0.285) / 2, result.ExpectedCalibrationError, 12);
+    }
+
+    [Fact]
     public void HandComputedBinsBrierEceAndPreservation()
     {
         var path = Input("{\"id\":\"a\",\"probability\":0,\"label\":false}\n{\"id\":\"b\",\"probability\":0.5,\"label\":true}\n{\"id\":\"c\",\"probability\":1,\"label\":true}\n{\"id\":\"d\",\"probability\":0.5,\"label\":false}\n");
